@@ -16,8 +16,7 @@
   "scripts": {
     "build": "rm -rf dist && tsc",
     "check-types": "tsc --noEmit",
-    "lint": "npm-run-all lint:script lint:package-json",
-    "lint:package-json": "sort-package-json package.json",
+    "lint": "npm run lint:script",
     "lint:script": "eslint --report-unused-disable-directives --cache --fix .",
     "prepare": "husky",
     "start": "node dist/index.js"
@@ -26,29 +25,25 @@
     "extends": "@commitlint/config-conventional"
   },
   "lint-staged": {
-    "*.{js,ts,json}": "eslint --cache --fix",
-    "package.json": "sort-package-json --quiet"
+    "*.{js,ts,json}": "eslint --cache --fix"
   },
   "browserslist": [
     "maintained node versions"
   ],
   "dependencies": {
-    "sharp": "^0.35.2",
+    "sharp": "^0.35.6",
     "wallpaper": "^7.3.1"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.1.0",
-    "@commitlint/config-conventional": "^21.1.0",
-    "@emm-ess-configs/eslint-config": "^0.4.0",
-    "@eslint/compat": "^2.1.0",
-    "@tsconfig/node24": "^24.0.4",
-    "@tsconfig/strictest": "^2.0.8",
-    "@types/node": "^24.1.0",
-    "eslint": "^9.39.4",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@emm-ess-configs/eslint-config": "^0.6.0",
+    "@tsconfig/node26": "^26.0.2",
+    "@tsconfig/strictest": "^2.0.9",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
     "husky": "^9.1.7",
-    "lint-staged": "^17.0.8",
-    "npm-run-all2": "^9.0.2",
-    "sort-package-json": "^4.0.0",
+    "lint-staged": "^17.7.0",
     "typescript": "^6.0.3"
   }
 }

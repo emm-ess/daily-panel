@@ -20,4 +20,17 @@ export default [
             },
         },
     },
+    {
+        rules: {
+            'package-json/require-exports': 0,
+            'package-json/require-files': 0,
+            'package-json/require-sideEffects': 0,
+        },
+    },
+    {
+        files: ['eslint.config.js'],
+        rules: {
+            'import-x/no-anonymous-default-export': 0,
+        },
+    },
 ]

@@ -1,5 +1,5 @@
 {
-  "extends": ["@tsconfig/node24/tsconfig.json", "@tsconfig/strictest"],
+  "extends": ["@tsconfig/node26/tsconfig.json", "@tsconfig/strictest"],
   "include": ["src/**/*.ts"],
   "compilerOptions": {
     "types": ["node"],
