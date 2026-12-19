@@ -5,7 +5,7 @@ import path from 'node:path'
 import {Readable} from 'node:stream'
 import {pipeline} from 'node:stream/promises'
 
-import sharp, {fit, kernel} from 'sharp'
+import sharp from 'sharp'
 import {getWallpaper, setWallpaper} from 'wallpaper'
 
 import {HEIGHT, LOCAL_PANEL_DIR, PADDING, URL_BASE, WIDTH} from './const.js'
@@ -91,8 +91,10 @@ async function scaleImage(input: string, output: string): Promise<void> {
     const scaled = sharp(input).resize({
         width: WIDTH - PADDING * 2,
         height: HEIGHT - PADDING * 2,
-        fit: fit.inside,
-        kernel: kernel.cubic,
+        // eslint-disable-next-line import-x/no-named-as-default-member
+        fit: sharp.fit.inside,
+        // eslint-disable-next-line import-x/no-named-as-default-member
+        kernel: sharp.kernel.cubic,
     })
     const scaledBuffer = await scaled.toBuffer({resolveWithObject: true})
     const color = await getBorderColor(input)
