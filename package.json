@@ -14,7 +14,7 @@
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
-    "build": "rm -rf dist && tsc",
+    "build": "rm -rf dist && tsc && chmod +x dist/index.js",
     "check-types": "tsc --noEmit",
     "lint": "npm run lint:script",
     "lint:script": "eslint --report-unused-disable-directives --cache --fix .",

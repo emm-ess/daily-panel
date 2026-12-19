@@ -3,10 +3,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import {Readable} from 'node:stream'
-import {finished} from 'node:stream/promises'
+import {pipeline} from 'node:stream/promises'
 
 import sharp, {fit, kernel} from 'sharp'
-import {setWallpaper} from 'wallpaper'
+import {getWallpaper, setWallpaper} from 'wallpaper'
 
 import {HEIGHT, LOCAL_PANEL_DIR, PADDING, URL_BASE, WIDTH} from './const.js'
 
@@ -33,30 +33,28 @@ function dateToParts(date: Date, separator: '/' | '-'): string {
     ].join(separator)
 }
 
-function getLocalName(date: Date) {
-    return dateToParts(date, '-')
+type DownloadOptions = {
+    url: string
+    target: string
+    temporaryFile: string
 }
 
-async function downloadImage(url: string, target: string): Promise<void> {
-    if (fs.existsSync(target)) {
+async function downloadImage(options: DownloadOptions): Promise<void> {
+    if (fs.existsSync(options.target)) {
         return
     }
-    try {
-        const response = await fetch(url)
-        if (!response.ok) {
-            logError(`HTTP error! status: ${response.status} ${url}`)
-            return
-        }
-        if (!response.body) {
-            logError('Response body is null')
-            return
-        }
-        const stream = fs.createWriteStream(target)
-        await finished(Readable.fromWeb(response.body).pipe(stream))
+    const response = await fetch(options.url, {
+        signal: AbortSignal.timeout(60_000),
+    })
+    if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status} ${options.url}`)
     }
-    catch (error) {
-        logError(`Error while downloading panel: ${error}`)
+    if (!response.body) {
+        throw new Error(`Response body is null ${options.url}`)
     }
+    const stream = fs.createWriteStream(options.temporaryFile)
+    await pipeline(Readable.fromWeb(response.body), stream)
+    fs.renameSync(options.temporaryFile, options.target)
 }
 
 // keep for later, if we need to get the color of the border
@@ -64,7 +62,7 @@ type Color = Record<'r' | 'g' | 'b', number>
 
 // async function getBorderColor({data}: {data: Buffer}): Promise<Color> {
 async function getBorderColor(input: string): Promise<Color> {
-    const image = sharp(input).blur(5)
+    const image = sharp(await sharp(input).blur(5).toBuffer())
     const stats = await image.stats()
     return stats.dominant
     // const {width, height} = info
@@ -106,21 +104,34 @@ async function scaleImage(input: string, output: string): Promise<void> {
 
 async function updatePanel(): Promise<void> {
     const today = new Date()
-    const localScaledFile = path.resolve(LOCAL_PANEL_DIR, `${getLocalName(today)}_scaled.webp`)
-    if (fs.existsSync(localScaledFile)) {
-        // do nothing if today's panel is already downloaded
+    const localFileName = dateToParts(today, '-')
+    const localScaledFile = path.resolve(LOCAL_PANEL_DIR, `${localFileName}_scaled.webp`)
+    const currentWallpaper = (await getWallpaper({screen: 'all'})) as unknown as string[]
+    if (currentWallpaper.every((wallpaper) => wallpaper === localScaledFile)) {
+        // do nothing if today's panel is already downloaded & set
         return
     }
+
     const url = `${URL_BASE}/${dateToParts(today, '/')}.webp`
-    const localRawFile = path.resolve(LOCAL_PANEL_DIR, `${getLocalName(today)}_raw.webp`)
-    await downloadImage(url, localRawFile)
-    await scaleImage(localRawFile, localScaledFile)
-    await setWallpaper(localScaledFile, {screen: 'all'})
-    log(`Set wallpaper to ${localScaledFile}`)
+    const localRawFile = path.resolve(LOCAL_PANEL_DIR, `${localFileName}_raw.webp`)
+    const temporaryFile = `${localRawFile}.tmp`
+    try {
+        if (!fs.existsSync(localScaledFile)) {
+            await downloadImage({
+                url,
+                temporaryFile,
+                target: localRawFile,
+            })
+            await scaleImage(localRawFile, localScaledFile)
+        }
+        await setWallpaper(localScaledFile, {screen: 'all'})
+        log(`Set wallpaper to ${localScaledFile}`)
+    }
+    catch (error) {
+        logError(`Error: ${error}`)
+    }
+    if (fs.existsSync(localScaledFile)) {
+        fs.unlinkSync(temporaryFile)
+    }
 }
-try {
-    await updatePanel()
-}
-catch (error) {
-    logError(`Error while updating panel: ${error}`)
-}
+await updatePanel()
